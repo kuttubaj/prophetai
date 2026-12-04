@@ -1,144 +1,72 @@
-# ProphetAI — Web-Based AI Real Estate Analytics Platform
+# ProphetAI
 
-> **Instant AI-powered property valuations and "Red Flag" detection — paste a listing URL, get insights in seconds.**
+ProphetAI is a real estate screening prototype for Kyrgyzstan. It brings the asking price, estimated value, comparable listings and potential property issues into one dashboard so buyers can prioritize what to investigate.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://python.org)
-[![Next.js 14](https://img.shields.io/badge/Next.js-14-black.svg)](https://nextjs.org)
-[![Django 4.2](https://img.shields.io/badge/Django-4.2-green.svg)](https://djangoproject.com)
+[Live Demo](https://prophetai-six.vercel.app/) · [Dashboard](https://prophetai-six.vercel.app/dashboard)
 
----
+<details>
+<summary>Project screenshot</summary>
 
-## ✨ MVP Features
+![Preview](./screenshot.png)
 
-### 🏷️ Smart Pricing Engine
-ProphetAI combines a **Scikit-learn XGBoost** regression model trained on comparable sales with **Google Gemini** multimodal analysis to produce a fair-market value estimate with confidence intervals. Users paste any publicly accessible listing URL; the backend scrapes structured data (beds, baths, sqft, lot size, location) and runs it through the model instantly.
+</details>
 
-### 📊 Investment Score Dashboards
-Every analysed property gets a composite **Investment Score (0–100)** displayed on a FinTech-style dashboard with:
-- Estimated vs. listing price delta
-- Rental yield projection
-- Neighbourhood appreciation trend (12-month)
-- Comparable properties table
+## Tech Stack
 
-### 🖼️ AI-Vision Photo Analysis
-The platform sends property listing photos to the **Gemini Vision API** and returns structured *Photo Insight* cards highlighting:
-- Renovation requirements and estimated cost
-- Condition rating per room
-- "Red Flags" (water stains, structural cracks, outdated wiring panels, etc.)
-- Curb-appeal score
+![Next.js](https://img.shields.io/badge/Next.js-24283B?style=flat-square&logo=nextdotjs&logoColor=c0caf5)
+![TypeScript](https://img.shields.io/badge/TypeScript-24283B?style=flat-square&logo=typescript&logoColor=7aa2f7)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-24283B?style=flat-square&logo=tailwindcss&logoColor=7dcfff)
+![Django REST Framework](https://img.shields.io/badge/Django_REST_Framework-24283B?style=flat-square&logo=django&logoColor=9ece6a)
+![Gemini](https://img.shields.io/badge/Gemini-24283B?style=flat-square&logo=googlegemini&logoColor=bb9af7)
 
----
+## Features & Architecture
 
-## 🏗️ Architecture
+- **Frontend** · Next.js and TypeScript with Tailwind CSS and Recharts. The UI includes listing submission, a dashboard and analysis views with condition notes and price indicators.
+- **Backend** · Django REST Framework handles listing analysis and stores results. The integration reads supported listing pages such as House.kg and sends listing text and available photos to Gemini when an API key is configured.
+- **Pricing service** · Uses local price-per-square-meter benchmarks and adjusts them for factors such as condition, age, property type and land. When a Gemini valuation is available, the service blends it with the base estimate.
 
-```
-ProphetAI/
-├── backend/                  # Django + DRF REST API
-│   ├── prophetai/            # Django project settings
-│   ├── properties/           # Core app: models, views, serializers
-│   ├── services/             # AI service modules
-│   │   ├── gemini_service.py # Google Gemini multimodal integration
-│   │   └── pricing_service.py# XGBoost price prediction engine
-│   ├── Dockerfile
-│   └── requirements.txt
-├── frontend/                 # Next.js 14 (TypeScript + Tailwind CSS)
-│   ├── src/
-│   │   ├── app/              # App Router pages
-│   │   │   ├── page.tsx      # Landing / URL submission
-│   │   │   ├── dashboard/    # Properties dashboard
-│   │   │   └── analysis/[id] # Detailed analysis view
-│   │   ├── components/       # Reusable UI components
-│   │   └── lib/              # API client, utilities
-│   ├── Dockerfile
-│   └── package.json
-└── docker-compose.yml        # Compose: backend + frontend + PostgreSQL + Redis
-```
+## Demo Data & Estimate Methods
 
----
+| Output | How it is produced |
+| --- | --- |
+| Dashboard when the API is unavailable | The frontend serves bundled sample listings. An unsuccessful analysis request can also return a sample result. |
+| Estimated price | The local heuristic runs by default because the repository ships without a trained XGBoost model. The pricing service supports a separately supplied model artifact. |
+| Investment score, yield and appreciation | The investment score uses rules for price difference, condition and liquidity. Yield and appreciation use location-based assumptions. |
+| Comparable listings and photo observations | Configured backend analysis attempts to retrieve comparable asking prices from House.kg and uses Gemini for photo observations when photos are available. |
 
-## 🚀 Quick Start
+These estimates are intended for initial screening and require independent verification before a property decision.
 
-### Prerequisites
-- Docker & Docker Compose
-- A **Google Gemini API key** ([get one here](https://aistudio.google.com/app/apikey))
+## Installation & Run
 
-### 1. Clone & configure
+Use Node.js 20 or newer for the frontend. Python 3.11 or 3.12 is needed for a local backend.
+
+### Frontend demo
+
 ```bash
-git clone https://github.com/zeuscode-tech/ProphetAi.git
-cd ProphetAi
-cp .env.example .env
-# Edit .env and add your GEMINI_API_KEY
+git clone https://github.com/kuttubaj/prophetai.git
+cd prophetai/frontend
+npm ci
+npm run dev
 ```
 
-### 2. Start all services
-```bash
-docker compose up --build
-```
+Open the [local dashboard](http://localhost:3000/dashboard) to browse sample listings with the frontend alone.
 
-| Service   | URL                         |
-|-----------|-----------------------------|
-| Frontend  | http://localhost:3000       |
-| Backend API | http://localhost:8000/api |
-| Django Admin | http://localhost:8000/admin |
+### Local Django API
 
-### 3. Apply migrations & create superuser
-```bash
-docker compose exec backend python manage.py migrate
-docker compose exec backend python manage.py createsuperuser
-```
+In another terminal, start from the repository root. In Windows PowerShell, replace the `source` line with `.\.venv\Scripts\Activate.ps1`.
 
----
-
-## 🔧 Local Development (without Docker)
-
-### Backend
 ```bash
 cd backend
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env   # fill in values
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+Create `backend/.env` with a locally generated `SECRET_KEY`. Leave `DATABASE_URL` unset to use SQLite. Add your own `GEMINI_API_KEY` in that file if you want to analyze listings.
+
+```bash
 python manage.py migrate
 python manage.py runserver
 ```
 
-### Frontend
-```bash
-cd frontend
-npm install
-cp .env.local.example .env.local   # set NEXT_PUBLIC_API_URL
-npm run dev
-```
-
----
-
-## 🔑 Environment Variables
-
-| Variable | Description | Default |
-|---|---|---|
-| `SECRET_KEY` | Django secret key | *(required)* |
-| `DATABASE_URL` | PostgreSQL connection string | *(required)* |
-| `REDIS_URL` | Redis connection string | `redis://localhost:6379/0` |
-| `GEMINI_API_KEY` | Google Gemini API key | *(required)* |
-| `ALLOWED_HOSTS` | Comma-separated allowed hosts | `localhost` |
-| `DEBUG` | Django debug mode | `False` |
-| `NEXT_PUBLIC_API_URL` | Backend API base URL (frontend) | `http://localhost:8000/api` |
-
----
-
-## 📦 Tech Stack
-
-| Layer | Technology |
-|---|---|
-| Frontend | Next.js 14, TypeScript, Tailwind CSS |
-| Backend API | Django 4.2, Django REST Framework |
-| AI / ML | Google Gemini 1.5 Pro (multimodal), XGBoost |
-| Database | PostgreSQL 15 |
-| Cache / Queue | Redis 7, Celery |
-| Containerisation | Docker, Docker Compose |
-
----
-
-## 📄 License
-
-MIT © 2024 ZeusCode Tech
+The frontend expects the API at `http://localhost:8000/api` by default. To choose another address, set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` before starting Next.js.
